@@ -57,6 +57,19 @@ class User(BaseModel):
     class Meta:
         table_name = "users"
 
+
+class CoinCompletion(BaseModel):
+    id = UUIDField(column_name="completion_id", default=uuid.uuid4, primary_key=True)
+    user = ForeignKeyField(User, backref="coin_completions")
+    coin = ForeignKeyField(Coin, backref="completions")
+    is_complete = BooleanField(default=False)
+
+    class Meta:
+        table_name = "coin_completions"
+        indexes = (
+            (("user", "coin"), True),
+        )
+
 class UserRequest(BaseModel):
     id = UUIDField(column_name="request_id", default=uuid.uuid4, primary_key=True)
     username = TextField()

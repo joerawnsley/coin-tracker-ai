@@ -5,7 +5,7 @@ import peewee
 import pytest
 
 from src.database import db
-from src.database_models import Coin, Duty
+from src.database_models import Coin, CoinCompletion, Duty, User
 from src.utils import is_valid_uuid
 
 if os.getenv("DB_LOGGING") == "on":
@@ -109,6 +109,24 @@ def test_coin_has_completion_marker(full_database):
     houston = Coin.get(Coin.coin_name == "Houston, Prepare to Launch")
     completion_marker = houston.is_complete
     assert type(completion_marker) == bool
+
+
+def test_two_users_have_independent_completion_status_for_same_coin(full_database):
+    assemble = Coin.get(Coin.coin_name == "Assemble")
+    joe = User.get(User.username == "joe")
+    testuser = User.get(User.username == "testuser")
+
+    CoinCompletion.create(user=joe, coin=assemble, is_complete=True)
+
+    joe_status = CoinCompletion.get_or_none(
+        (CoinCompletion.user == joe) & (CoinCompletion.coin == assemble)
+    )
+    testuser_status = CoinCompletion.get_or_none(
+        (CoinCompletion.user == testuser) & (CoinCompletion.coin == assemble)
+    )
+
+    assert joe_status.is_complete is True
+    assert testuser_status is None
 
 
 # -------- test no duplication of duties or coins ---------
