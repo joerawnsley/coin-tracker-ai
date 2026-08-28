@@ -12,6 +12,15 @@ from src.limiter import limiter
 ph = PasswordHasher()
 dotenv.load_dotenv()
 
+ALL_TABLES = [
+    Coin,
+    Duty,
+    Coin.duties.get_through_model(),
+    User,
+    UserRequest,
+    CoinCompletion,
+]
+
 if os.getenv("DB_ENVIRONMENT") == "prod":
     pytest.skip(
         """
@@ -52,12 +61,12 @@ def disable_rate_limiter():
 def empty_database():
     # contains only users but no coins or duties
     db.connect()
-    db.create_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.create_tables(ALL_TABLES)
     User.insert_many(hashed_users).execute()
 
     yield
 
-    db.drop_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.drop_tables(ALL_TABLES)
     if not db.is_closed():
         db.close()
 
@@ -66,14 +75,14 @@ def empty_database():
 def full_database():
 
     db.connect()
-    db.create_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.create_tables(ALL_TABLES)
     Coin.insert_many(all_coins).execute()
     Duty.insert_many(all_duties).execute()
     User.insert_many(hashed_users).execute()
 
     yield
 
-    db.drop_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.drop_tables(ALL_TABLES)
 
     if not db.is_closed():
         db.close()
@@ -83,13 +92,13 @@ def full_database():
 def db_with_duties_but_no_coins():
 
     db.connect()
-    db.create_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.create_tables(ALL_TABLES)
     Duty.insert_many(all_duties).execute()
     User.insert_many(hashed_users).execute()
 
     yield
 
-    db.drop_tables([Coin, Duty, Coin.duties.get_through_model(), User, UserRequest, CoinCompletion])
+    db.drop_tables(ALL_TABLES)
 
     if not db.is_closed():
         db.close()
