@@ -376,21 +376,22 @@ def test_mark_coin_complete(full_database):
 
 def test_mark_coin_incomplete(full_database):
     security_coin = Coin.get(Coin.coin_path == "security")
-    security_coin.update(is_complete=True).execute()
-    security_coin = Coin.get(Coin.coin_path == "security")
-    assemble_coin = Coin.get(Coin.coin_path == "assemble")
-    assemble_coin.update(is_complete=True).execute()
-    assemble_coin = Coin.get(Coin.coin_path == "assemble")
+    testuser = User.get(User.username == "testuser")
+    joe = User.get(User.username == "joe")
 
-    assert security_coin.is_complete == True
-    assert assemble_coin.is_complete == True
+    CoinCompletion.create(user=testuser, coin=security_coin, is_complete=True)
+    CoinCompletion.create(user=joe, coin=security_coin, is_complete=True)
 
     response = client.put("/api/coins/security/mark-incomplete", headers=test_headers)
 
-    security_coin = Coin.get(Coin.coin_path == "security")
-    assemble_coin = Coin.get(Coin.coin_path == "assemble")
-    assert security_coin.is_complete == False
-    assert assemble_coin.is_complete == True
+    testuser_completion = CoinCompletion.get(
+        (CoinCompletion.user == testuser) & (CoinCompletion.coin == security_coin)
+    )
+    joe_completion = CoinCompletion.get(
+        (CoinCompletion.user == joe) & (CoinCompletion.coin == security_coin)
+    )
+    assert testuser_completion.is_complete == False
+    assert joe_completion.is_complete == True
     assert '"isComplete":false' in response.text
 
 

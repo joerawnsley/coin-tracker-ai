@@ -191,10 +191,16 @@ def mark_coin_incomplete(
     else:
         user = authenticate_api_call(credentials.username, credentials.password)
 
-    Coin.update({Coin.is_complete: False}).where(Coin.coin_path == coin_path).execute()
-    updated_coin = Coin.get(Coin.coin_path == coin_path)
+    selected_coin = Coin.get(Coin.coin_path == coin_path)
+    completion, created = CoinCompletion.get_or_create(
+        user=user, coin=selected_coin, defaults={"is_complete": False}
+    )
+    if not created:
+        completion.is_complete = False
+        completion.save()
+
     log_request(username=user.username, method="PUT", endpoint=f"/api/coins/{coin_path}/mark-incomplete", body="", status="success")
-    return coin_to_dict(updated_coin)
+    return coin_to_dict(selected_coin, user=user)
 
 @router.get("/api/coins/{coin_path}/list-duties", response_class=JSONResponse)
 def list_coin_duties(coin_path):
