@@ -5,7 +5,7 @@ import os
 from fastapi.testclient import TestClient
 
 from src.app import app
-from src.database_models import Coin, Duty
+from src.database_models import Coin, CoinCompletion, Duty, User
 from src.utils import is_valid_uuid
 
 if os.getenv("DB_LOGGING") == "on":
@@ -63,7 +63,7 @@ def test_data_types_in_coin(full_database):
     assert type(coin_3["coinName"] == str)
     assert is_valid_uuid(coin_3["id"])
     assert type(coin_3["duties"]) == list
-    assert type(coin_3["isComplete"]) == bool
+    assert coin_3["isComplete"] is None or type(coin_3["isComplete"]) == bool
 
 
 def test_get_nonexistent_coin_returns_404(full_database):
@@ -348,17 +348,29 @@ def test_remove_duties_from_nonexistent_coin_returns_404(full_database):
 
 def test_mark_coin_complete(full_database):
     security_coin = Coin.get(Coin.coin_path == "security")
-    assemble_coin = Coin.get(Coin.coin_path == "assemble")
-    assert security_coin.is_complete == False
-    assert assemble_coin.is_complete == False
+    testuser = User.get(User.username == "testuser")
+    joe = User.get(User.username == "joe")
+
+    assert (
+        CoinCompletion.get_or_none(
+            (CoinCompletion.user == testuser) & (CoinCompletion.coin == security_coin)
+        )
+        is None
+    )
 
     response = client.put("/api/coins/security/mark-complete", headers=test_headers)
 
-    security_coin = Coin.get(Coin.coin_path == "security")
-    assemble_coin = Coin.get(Coin.coin_path == "assemble")
-    assert security_coin.is_complete == True
-    assert assemble_coin.is_complete == False
+    testuser_completion = CoinCompletion.get(
+        (CoinCompletion.user == testuser) & (CoinCompletion.coin == security_coin)
+    )
+    assert testuser_completion.is_complete == True
     assert '"isComplete":true' in response.text
+
+    # a different user's view of the same coin is unaffected
+    joe_completion = CoinCompletion.get_or_none(
+        (CoinCompletion.user == joe) & (CoinCompletion.coin == security_coin)
+    )
+    assert joe_completion is None
     client.cookies.delete("access_token")
 
 

@@ -11,13 +11,13 @@ def is_valid_uuid(val):
         return False
 
 
-def coin_to_dict(coin):
+def coin_to_dict(coin, user=None):
     return {
         "id": coin.id,
         "coinName": coin.coin_name,
         "coinPath": coin.coin_path,
         "duties": {duty.duty_number for duty in coin.duties},
-        "isComplete": coin.is_complete,
+        "isComplete": get_completion_status(user, coin) if user else None,
     }
 
 
