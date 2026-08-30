@@ -129,6 +129,21 @@ def test_two_users_have_independent_completion_status_for_same_coin(full_databas
     assert testuser_status is None
 
 
+def test_duplicate_completion_record_for_same_user_and_coin_not_allowed(full_database):
+    assemble = Coin.get(Coin.coin_name == "Assemble")
+    joe = User.get(User.username == "joe")
+
+    CoinCompletion.create(user=joe, coin=assemble, is_complete=True)
+
+    with pytest.raises(peewee.IntegrityError) as error:
+        CoinCompletion.create(user=joe, coin=assemble, is_complete=False)
+
+    if os.getenv("DB_ENVIRONMENT") in ["rtest", "prod"]:
+        db.rollback()
+
+    assert "unique constraint" in str(error.value).lower()
+
+
 # -------- test no duplication of duties or coins ---------
 
 
