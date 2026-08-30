@@ -15,10 +15,10 @@ def get_user_dict_from_db():
     user_dictionary = {}
     for user in query:
         user_dictionary[user.username] = {
+            "id": user.id,
             "username": user.username,
             "role": user.role,
             "hashed_password": user.hashed_password,
-            "uuid": user.id,
         }
     return user_dictionary
 

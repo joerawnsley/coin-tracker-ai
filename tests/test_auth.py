@@ -27,6 +27,12 @@ def test_get_user_returns_correct_data(full_database):
     assert user_in_db.role == "user"
 
 
+def test_get_user_from_username_returns_correct_id(full_database):
+    real_user = User.get(User.username == "joe")
+    user_from_username = get_user_from_username("joe")
+    assert user_from_username.id == real_user.id
+
+
 def test_get_user_from_token(full_database):
     username = "joe"
     encoded_jwt = jwt.encode(
