@@ -4,7 +4,7 @@ import os
 from fastapi.testclient import TestClient
 
 from src.app import app
-from src.database_models import Coin, Duty
+from src.database_models import Coin, CoinCompletion, Duty, User
 
 if os.getenv("DB_LOGGING") == "on":
     logging.getLogger("peewee").addHandler(logging.StreamHandler())
@@ -105,12 +105,35 @@ def test_update_and_redirect_on_submit(full_database):
     response = client.post("/edit-coin/houston", data=updates, follow_redirects=False)
 
     houston_coin = Coin.get(Coin.coin_path == "houston")
+    admin = User.get(User.username == "admin")
     houston_duties = {duty.duty_number for duty in houston_coin.duties}
     assert houston_duties == {5, 7, 10}
-    assert houston_coin.is_complete == True
+
+    admin_completion = CoinCompletion.get(
+        (CoinCompletion.user == admin) & (CoinCompletion.coin == houston_coin)
+    )
+    assert admin_completion.is_complete == True
 
     assert response.status_code == 303
     assert response.headers["location"] == "/coins"
+    client.cookies.delete("access_token")
+
+
+def test_update_and_redirect_on_submit_marks_incomplete(full_database):
+    houston_coin = Coin.get(Coin.coin_path == "houston")
+    joe = User.get(User.username == "joe")
+    CoinCompletion.create(user=joe, coin=houston_coin, is_complete=True)
+
+    updates = {"completed": "false"}
+    client.post("/login", data={"username": "joe", "password": "secret"})
+    response = client.post("/edit-coin/houston", data=updates, follow_redirects=False)
+
+    joe_completion = CoinCompletion.get(
+        (CoinCompletion.user == joe) & (CoinCompletion.coin == houston_coin)
+    )
+    assert joe_completion.is_complete == False
+
+    assert response.status_code == 303
     client.cookies.delete("access_token")
 
 

@@ -169,7 +169,7 @@ def edit_coin_page(
 
     try:
         user = get_user_from_token(access_token)
-        selected_coin = coins_api.single_coin(coin_path)
+        selected_coin = coins_api.single_coin(coin_path, access_token)
         all_duties = coins_api.list_duties()
 
         log_request(
@@ -211,7 +211,7 @@ def edit_coin_submit(
     completed: Annotated[bool, Form()] = False,
     access_token: Annotated[str | None, Cookie()] = None,
 ):
-    original_coin = coins_api.single_coin(coin_path)
+    original_coin = coins_api.single_coin(coin_path, access_token)
     original_duties = original_coin["duties"]
     original_status = original_coin["isComplete"]
 
