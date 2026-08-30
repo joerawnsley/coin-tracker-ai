@@ -1,6 +1,6 @@
 import uuid
 
-from src.database_models import UserRequest
+from src.database_models import CoinCompletion, UserRequest
 
 
 def is_valid_uuid(val):
@@ -19,6 +19,15 @@ def coin_to_dict(coin):
         "duties": {duty.duty_number for duty in coin.duties},
         "isComplete": coin.is_complete,
     }
+
+
+def get_completion_status(user, coin):
+    completion = CoinCompletion.get_or_none(
+        (CoinCompletion.user == user) & (CoinCompletion.coin == coin)
+    )
+    if completion:
+        return completion.is_complete
+    return False
 
 
 def duty_to_dict(duty):
