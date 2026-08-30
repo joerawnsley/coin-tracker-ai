@@ -14,6 +14,7 @@ from src.utils import coin_to_dict, duty_to_dict, log_request
 
 router = APIRouter()
 security = HTTPBasic()
+optional_security = HTTPBasic(auto_error=False)
 
 
 
@@ -71,10 +72,20 @@ def add_coin(
     
 
 @router.get("/api/coins/{coin_path}", response_class=JSONResponse)
-def single_coin(coin_path):
+def single_coin(
+        coin_path,
+        access_token: str | None = None,
+        credentials: Annotated[HTTPBasicCredentials | None, Depends(optional_security)] = None,
+        ):
+    user = None
+    if access_token:
+        user = get_user_from_token(access_token)
+    elif credentials:
+        user = authenticate_api_call(credentials.username, credentials.password)
+
     selected_coin = Coin.get(Coin.coin_path == coin_path)
     log_request(username="n/a", method="GET", endpoint=f"/api/coins/{coin_path}", body="", status="success")
-    return coin_to_dict(selected_coin)
+    return coin_to_dict(selected_coin, user=user)
 
 @router.delete("/api/coins/{coin_path}")
 def delete_coin(coin_path, 

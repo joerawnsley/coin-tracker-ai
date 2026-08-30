@@ -249,6 +249,17 @@ def test_coin_detail_page_gets_a_single_coin(full_database):
     assert data["duties"][0] == 8
 
 
+def test_single_coin_reflects_requesting_users_completion_status(full_database):
+    security_coin = Coin.get(Coin.coin_path == "security")
+    testuser = User.get(User.username == "testuser")
+    CoinCompletion.create(user=testuser, coin=security_coin, is_complete=True)
+
+    response = client.get("/api/coins/security", headers=test_headers)
+    data = response.json()
+
+    assert data["isComplete"] is True
+
+
 def test_add_coin_returns_201(db_with_duties_but_no_coins):
 
     coin_data = {
