@@ -8,7 +8,7 @@ from fastapi.responses import (
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from src.auth import authenticate_api_call, get_user_from_token
-from src.database_models import Coin, Duty
+from src.database_models import Coin, CoinCompletion, Duty
 from src.input_models import DutyUpdate, NewCoin, NewDuty
 from src.utils import coin_to_dict, duty_to_dict, log_request
 
@@ -169,10 +169,16 @@ def mark_coin_complete(
     else:
         user = authenticate_api_call(credentials.username, credentials.password)
 
-    Coin.update({Coin.is_complete: True}).where(Coin.coin_path == coin_path).execute()
-    updated_coin = Coin.get(Coin.coin_path == coin_path)
+    selected_coin = Coin.get(Coin.coin_path == coin_path)
+    completion, created = CoinCompletion.get_or_create(
+        user=user, coin=selected_coin, defaults={"is_complete": True}
+    )
+    if not created:
+        completion.is_complete = True
+        completion.save()
+
     log_request(username=user.username, method="PUT", endpoint=f"/api/coins/{coin_path}/mark-complete", body="", status="success")
-    return coin_to_dict(updated_coin)
+    return coin_to_dict(selected_coin, user=user)
 
 @router.put("/api/coins/{coin_path}/mark-incomplete", response_class=JSONResponse)
 def mark_coin_incomplete(
