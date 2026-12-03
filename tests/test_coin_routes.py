@@ -42,6 +42,21 @@ def test_coins_route_returns_5_coins(full_database):
     assert len(coin_list) == 5
 
 
+def test_coins_route_reflects_requesting_users_completion_status(full_database):
+    security_coin = Coin.get(Coin.coin_path == "security")
+    testuser = User.get(User.username == "testuser")
+    CoinCompletion.create(user=testuser, coin=security_coin, is_complete=True)
+
+    response = client.get("/api/coins", headers=test_headers)
+    coin_list = response.json()
+
+    security = next(coin for coin in coin_list if coin["coinPath"] == "security")
+    assemble = next(coin for coin in coin_list if coin["coinPath"] == "assemble")
+
+    assert security["isComplete"] is True
+    assert assemble["isComplete"] is False
+
+
 def test_first_coin_has_coin_name_and_id(full_database):
     response = client.get("/api/coins")
     first_coin = response.json()[0]

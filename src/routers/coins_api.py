@@ -30,11 +30,20 @@ def root():
 # ------------------------------------------------------------------------------------------ 
 
 @router.get("/api/coins", response_class=JSONResponse)
-def list_coins():
+def list_coins(
+        access_token: str | None = None,
+        credentials: Annotated[HTTPBasicCredentials | None, Depends(optional_security)] = None,
+        ):
+    user = None
+    if access_token:
+        user = get_user_from_token(access_token)
+    elif credentials:
+        user = authenticate_api_call(credentials.username, credentials.password)
+
     query = Coin.select().order_by(Coin.coin_name)
     coin_list = []
     for coin in query:
-        coin_list.append(coin_to_dict(coin))
+        coin_list.append(coin_to_dict(coin, user=user))
     log_request(username="n/a", method="GET", endpoint="/api/coins", body="", status="success")
     return coin_list
 
