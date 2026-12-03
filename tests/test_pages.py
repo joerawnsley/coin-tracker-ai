@@ -54,6 +54,19 @@ def test_coin_list_page_has_content(full_database):
     assert "<th>Complete?</th>" in response.text
 
 
+def test_coin_list_page_reflects_logged_in_users_completion_status(full_database):
+    assemble = Coin.get(Coin.coin_name == "Assemble")
+    joe = User.get(User.username == "joe")
+    CoinCompletion.create(user=joe, coin=assemble, is_complete=True)
+
+    client.post("/login", data={"username": "joe", "password": "secret"})
+    response = client.get("/coins")
+
+    assert response.text.count("<b>Yes</b>") == 1
+    assert response.text.count("<b>No</b>") == 4
+    client.cookies.delete("access_token")
+
+
 def test_duties_list_page_has_title(full_database):
     response = client.get("/duties")
     assert response.status_code == 200

@@ -85,7 +85,7 @@ def coins_list_page(
     except HTTPException:
         username = None
 
-    coins = coins_api.list_coins()
+    coins = coins_api.list_coins(access_token)
 
     log_request(
         username=username if username else "anonymous",
